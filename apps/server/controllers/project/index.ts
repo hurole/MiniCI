@@ -1,4 +1,5 @@
 import { Controller, Delete, Get, Post, Put } from '../../decorators/route.ts';
+import { summarySelect } from '../../libs/deployments.ts';
 import { log } from '../../libs/logger.ts';
 import { prisma } from '../../libs/prisma.ts';
 import { BusinessError } from '../../middlewares/exception.ts';
@@ -34,19 +35,31 @@ export class ProjectController {
         orderBy: {
           createdAt: 'desc',
         },
+        include: {
+          deployments: {
+            where: { valid: 1 },
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            take: 1,
+            select: summarySelect,
+          },
+        },
       }),
     ]);
 
+    const list = projects.map(({ deployments, ...project }) => ({
+      ...project,
+      latestDeployment: deployments[0] ?? null,
+    }));
     if (isPagination) {
       return {
-        list: projects,
+        list,
         page: query.page,
         pageSize: query.pageSize,
         total,
       };
     }
 
-    return projects;
+    return list;
   }
 
   // GET /api/projects/:id - 获取单个项目

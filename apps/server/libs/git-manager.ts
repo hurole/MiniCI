@@ -43,13 +43,18 @@ export class GitManager {
       // Ignore error if directory doesn't exist
     }
 
-    const $$ = $({ cwd: dirPath });
+    const $$ = $({ cwd: dirPath, verbose: false, quiet: true, timeout: 120_000 });
 
     // 不是 git 仓库，则初始化, 并关联 remote
     if (!isDirectory) {
       await $$`git init`;
       await $$`git remote add origin ${repoUrl}`;
       log.info(GitManager.TAG, 'Initialized new git repository: %s', dirPath);
+    } else {
+      const origins = (await $$`git remote get-url --all origin`).stdout.trim().split('\n');
+      if (origins.length !== 1 || origins[0] !== repoUrl) {
+        throw new Error('工作目录的 origin 与项目仓库不一致');
+      }
     }
   }
 
@@ -59,29 +64,27 @@ export class GitManager {
    * @param branch 目标分支
    * @param commitHash 提交哈希
    */
-  static async pullRepository(dirPath: string, branch: string, commitHash: string): Promise<void> {
-    try {
-      log.info(
-        GitManager.TAG,
-        'Pull repository. projectDir: %s, branch: %s, commitHash: %s',
-        dirPath,
-        branch,
-        commitHash,
-      );
-
-      const $$ = $({ cwd: dirPath });
-      // 丢弃变更的文件
-      await $$`git checkout .`;
-      // 获取最新代码
-      await $$`git fetch origin ${branch}`;
-      // 切换到目标提交
-      await $$`git checkout ${commitHash}`;
-
-      log.info(GitManager.TAG, 'Repository updated successfully: %s (branch: %s)', dirPath, branch);
-    } catch (error) {
-      log.error(GitManager.TAG, 'Failed to pull repository, error: %s', (error as Error).message);
-      throw new Error(`更新代码失败: ${(error as Error).message}`);
+  static async pullRepository(dirPath: string, branch: string, commitHash: string): Promise<string> {
+    if (!/^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$/.test(commitHash)) {
+      throw new Error('需要完整的 Git 提交 SHA');
     }
+    const $$ = $({ cwd: dirPath, verbose: false, quiet: true, timeout: 120_000 });
+    const ref = `refs/heads/${branch}`;
+    await $$`git check-ref-format ${ref}`;
+    await $$`git fetch --no-tags origin ${ref}`;
+    const tip = (await $$`git rev-parse --verify FETCH_HEAD^{commit}`).stdout.trim();
+    const commit = (await $$`git rev-parse --verify ${commitHash + '^{commit}'}`).stdout.trim();
+    if (commit !== commitHash.toLowerCase()) {
+      throw new Error('指定的 SHA 不是提交对象');
+    }
+    if ((await $$`git merge-base --is-ancestor ${commit} ${tip}`.nothrow()).exitCode !== 0) {
+      throw new Error('指定提交不属于刚拉取的分支');
+    }
+    // force 清除旧任务留下的已跟踪文件变更；不删除无关的未跟踪文件。
+    await $$`git checkout --detach --force ${commit}`;
+    const head = (await $$`git rev-parse --verify HEAD`).stdout.trim();
+    if (head !== commit) throw new Error('实际检出的提交与请求不一致');
+    return head;
   }
 
   /**

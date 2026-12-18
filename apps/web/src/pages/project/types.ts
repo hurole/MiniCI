@@ -18,6 +18,7 @@ export interface Project {
   createdBy: string;
   updatedBy: string;
   status: BuildStatus;
+  latestDeployment?: Deployment | null;
 }
 
 // 流水线步骤类型定义
@@ -57,7 +58,13 @@ export interface Deployment {
   commitHash?: string;
   commitMessage?: string;
   buildLog?: string;
-  startedAt: string;
+  startedAt: string | null;
+  pipelineId: number;
+  pipelineName?: string | null;
+  retryOfId?: number | null;
+  canRetry?: boolean;
+  currentStep?: string | null;
+  errorMessage?: string | null;
   finishedAt?: string;
   valid: number;
   createdAt: string;
@@ -115,7 +122,7 @@ export interface EnvPreset {
 export interface DeployModalProps {
   visible: boolean;
   onCancel: () => void;
-  onOk: () => void;
+  onOk: (deploymentId: number) => void;
   pipelines: Pipeline[];
   projectId: number;
   project?: Project | null;

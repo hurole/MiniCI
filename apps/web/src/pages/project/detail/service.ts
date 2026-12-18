@@ -23,9 +23,18 @@ class DetailService {
       url: '/api/deployments',
       params: {
         projectId,
+        summary: true,
         page,
         pageSize,
       },
+    });
+    return data;
+  }
+
+  async getDeployment(id: number, cursor: number) {
+    const { data } = await net.request<DeploymentDetailResponse>({
+      url: `/api/deployments/${id}`,
+      params: { cursor },
     });
     return data;
   }
@@ -192,4 +201,11 @@ export interface DeploymentListResponse {
   page: number;
   pageSize: number;
   total: number;
+}
+
+export interface DeploymentDetailResponse {
+  deployment: Deployment;
+  logChunk: string;
+  nextCursor: number;
+  hasMore: boolean;
 }
