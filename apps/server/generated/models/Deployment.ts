@@ -30,6 +30,8 @@ export type DeploymentAvgAggregateOutputType = {
   valid: number | null;
   projectId: number | null;
   pipelineId: number | null;
+  retryOfId: number | null;
+  stepCount: number | null;
 };
 
 export type DeploymentSumAggregateOutputType = {
@@ -37,6 +39,8 @@ export type DeploymentSumAggregateOutputType = {
   valid: number | null;
   projectId: number | null;
   pipelineId: number | null;
+  retryOfId: number | null;
+  stepCount: number | null;
 };
 
 export type DeploymentMinAggregateOutputType = {
@@ -57,6 +61,13 @@ export type DeploymentMinAggregateOutputType = {
   updatedBy: string | null;
   projectId: number | null;
   pipelineId: number | null;
+  pipelineName: string | null;
+  pipelineSnapshot: string | null;
+  sourceRepository: string | null;
+  retryOfId: number | null;
+  currentStep: string | null;
+  stepCount: number | null;
+  requestId: string | null;
 };
 
 export type DeploymentMaxAggregateOutputType = {
@@ -77,6 +88,13 @@ export type DeploymentMaxAggregateOutputType = {
   updatedBy: string | null;
   projectId: number | null;
   pipelineId: number | null;
+  pipelineName: string | null;
+  pipelineSnapshot: string | null;
+  sourceRepository: string | null;
+  retryOfId: number | null;
+  currentStep: string | null;
+  stepCount: number | null;
+  requestId: string | null;
 };
 
 export type DeploymentCountAggregateOutputType = {
@@ -97,6 +115,13 @@ export type DeploymentCountAggregateOutputType = {
   updatedBy: number;
   projectId: number;
   pipelineId: number;
+  pipelineName: number;
+  pipelineSnapshot: number;
+  sourceRepository: number;
+  retryOfId: number;
+  currentStep: number;
+  stepCount: number;
+  requestId: number;
   _all: number;
 };
 
@@ -105,6 +130,8 @@ export type DeploymentAvgAggregateInputType = {
   valid?: true;
   projectId?: true;
   pipelineId?: true;
+  retryOfId?: true;
+  stepCount?: true;
 };
 
 export type DeploymentSumAggregateInputType = {
@@ -112,6 +139,8 @@ export type DeploymentSumAggregateInputType = {
   valid?: true;
   projectId?: true;
   pipelineId?: true;
+  retryOfId?: true;
+  stepCount?: true;
 };
 
 export type DeploymentMinAggregateInputType = {
@@ -132,6 +161,13 @@ export type DeploymentMinAggregateInputType = {
   updatedBy?: true;
   projectId?: true;
   pipelineId?: true;
+  pipelineName?: true;
+  pipelineSnapshot?: true;
+  sourceRepository?: true;
+  retryOfId?: true;
+  currentStep?: true;
+  stepCount?: true;
+  requestId?: true;
 };
 
 export type DeploymentMaxAggregateInputType = {
@@ -152,6 +188,13 @@ export type DeploymentMaxAggregateInputType = {
   updatedBy?: true;
   projectId?: true;
   pipelineId?: true;
+  pipelineName?: true;
+  pipelineSnapshot?: true;
+  sourceRepository?: true;
+  retryOfId?: true;
+  currentStep?: true;
+  stepCount?: true;
+  requestId?: true;
 };
 
 export type DeploymentCountAggregateInputType = {
@@ -172,6 +215,13 @@ export type DeploymentCountAggregateInputType = {
   updatedBy?: true;
   projectId?: true;
   pipelineId?: true;
+  pipelineName?: true;
+  pipelineSnapshot?: true;
+  sourceRepository?: true;
+  retryOfId?: true;
+  currentStep?: true;
+  stepCount?: true;
+  requestId?: true;
   _all?: true;
 };
 
@@ -271,7 +321,7 @@ export type DeploymentGroupByOutputType = {
   commitMessage: string | null;
   buildLog: string | null;
   sparseCheckoutPaths: string | null;
-  startedAt: Date;
+  startedAt: Date | null;
   finishedAt: Date | null;
   valid: number;
   createdAt: Date;
@@ -280,6 +330,13 @@ export type DeploymentGroupByOutputType = {
   updatedBy: string;
   projectId: number;
   pipelineId: number;
+  pipelineName: string | null;
+  pipelineSnapshot: string | null;
+  sourceRepository: string | null;
+  retryOfId: number | null;
+  currentStep: string | null;
+  stepCount: number | null;
+  requestId: string | null;
   _count: DeploymentCountAggregateOutputType | null;
   _avg: DeploymentAvgAggregateOutputType | null;
   _sum: DeploymentSumAggregateOutputType | null;
@@ -311,7 +368,7 @@ export type DeploymentWhereInput = {
   commitMessage?: Prisma.StringNullableFilter<'Deployment'> | string | null;
   buildLog?: Prisma.StringNullableFilter<'Deployment'> | string | null;
   sparseCheckoutPaths?: Prisma.StringNullableFilter<'Deployment'> | string | null;
-  startedAt?: Prisma.DateTimeFilter<'Deployment'> | Date | string;
+  startedAt?: Prisma.DateTimeNullableFilter<'Deployment'> | Date | string | null;
   finishedAt?: Prisma.DateTimeNullableFilter<'Deployment'> | Date | string | null;
   valid?: Prisma.IntFilter<'Deployment'> | number;
   createdAt?: Prisma.DateTimeFilter<'Deployment'> | Date | string;
@@ -320,6 +377,13 @@ export type DeploymentWhereInput = {
   updatedBy?: Prisma.StringFilter<'Deployment'> | string;
   projectId?: Prisma.IntFilter<'Deployment'> | number;
   pipelineId?: Prisma.IntFilter<'Deployment'> | number;
+  pipelineName?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+  pipelineSnapshot?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+  sourceRepository?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+  retryOfId?: Prisma.IntNullableFilter<'Deployment'> | number | null;
+  currentStep?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+  stepCount?: Prisma.IntNullableFilter<'Deployment'> | number | null;
+  requestId?: Prisma.StringNullableFilter<'Deployment'> | string | null;
   Project?: Prisma.XOR<Prisma.ProjectNullableScalarRelationFilter, Prisma.ProjectWhereInput> | null;
 };
 
@@ -332,7 +396,7 @@ export type DeploymentOrderByWithRelationInput = {
   commitMessage?: Prisma.SortOrderInput | Prisma.SortOrder;
   buildLog?: Prisma.SortOrderInput | Prisma.SortOrder;
   sparseCheckoutPaths?: Prisma.SortOrderInput | Prisma.SortOrder;
-  startedAt?: Prisma.SortOrder;
+  startedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
   finishedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
   valid?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
@@ -341,12 +405,20 @@ export type DeploymentOrderByWithRelationInput = {
   updatedBy?: Prisma.SortOrder;
   projectId?: Prisma.SortOrder;
   pipelineId?: Prisma.SortOrder;
+  pipelineName?: Prisma.SortOrderInput | Prisma.SortOrder;
+  pipelineSnapshot?: Prisma.SortOrderInput | Prisma.SortOrder;
+  sourceRepository?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retryOfId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  currentStep?: Prisma.SortOrderInput | Prisma.SortOrder;
+  stepCount?: Prisma.SortOrderInput | Prisma.SortOrder;
+  requestId?: Prisma.SortOrderInput | Prisma.SortOrder;
   Project?: Prisma.ProjectOrderByWithRelationInput;
 };
 
 export type DeploymentWhereUniqueInput = Prisma.AtLeast<
   {
     id?: number;
+    requestId?: string;
     AND?: Prisma.DeploymentWhereInput | Prisma.DeploymentWhereInput[];
     OR?: Prisma.DeploymentWhereInput[];
     NOT?: Prisma.DeploymentWhereInput | Prisma.DeploymentWhereInput[];
@@ -357,7 +429,7 @@ export type DeploymentWhereUniqueInput = Prisma.AtLeast<
     commitMessage?: Prisma.StringNullableFilter<'Deployment'> | string | null;
     buildLog?: Prisma.StringNullableFilter<'Deployment'> | string | null;
     sparseCheckoutPaths?: Prisma.StringNullableFilter<'Deployment'> | string | null;
-    startedAt?: Prisma.DateTimeFilter<'Deployment'> | Date | string;
+    startedAt?: Prisma.DateTimeNullableFilter<'Deployment'> | Date | string | null;
     finishedAt?: Prisma.DateTimeNullableFilter<'Deployment'> | Date | string | null;
     valid?: Prisma.IntFilter<'Deployment'> | number;
     createdAt?: Prisma.DateTimeFilter<'Deployment'> | Date | string;
@@ -366,9 +438,15 @@ export type DeploymentWhereUniqueInput = Prisma.AtLeast<
     updatedBy?: Prisma.StringFilter<'Deployment'> | string;
     projectId?: Prisma.IntFilter<'Deployment'> | number;
     pipelineId?: Prisma.IntFilter<'Deployment'> | number;
+    pipelineName?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+    pipelineSnapshot?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+    sourceRepository?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+    retryOfId?: Prisma.IntNullableFilter<'Deployment'> | number | null;
+    currentStep?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+    stepCount?: Prisma.IntNullableFilter<'Deployment'> | number | null;
     Project?: Prisma.XOR<Prisma.ProjectNullableScalarRelationFilter, Prisma.ProjectWhereInput> | null;
   },
-  'id'
+  'id' | 'requestId'
 >;
 
 export type DeploymentOrderByWithAggregationInput = {
@@ -380,7 +458,7 @@ export type DeploymentOrderByWithAggregationInput = {
   commitMessage?: Prisma.SortOrderInput | Prisma.SortOrder;
   buildLog?: Prisma.SortOrderInput | Prisma.SortOrder;
   sparseCheckoutPaths?: Prisma.SortOrderInput | Prisma.SortOrder;
-  startedAt?: Prisma.SortOrder;
+  startedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
   finishedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
   valid?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
@@ -389,6 +467,13 @@ export type DeploymentOrderByWithAggregationInput = {
   updatedBy?: Prisma.SortOrder;
   projectId?: Prisma.SortOrder;
   pipelineId?: Prisma.SortOrder;
+  pipelineName?: Prisma.SortOrderInput | Prisma.SortOrder;
+  pipelineSnapshot?: Prisma.SortOrderInput | Prisma.SortOrder;
+  sourceRepository?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retryOfId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  currentStep?: Prisma.SortOrderInput | Prisma.SortOrder;
+  stepCount?: Prisma.SortOrderInput | Prisma.SortOrder;
+  requestId?: Prisma.SortOrderInput | Prisma.SortOrder;
   _count?: Prisma.DeploymentCountOrderByAggregateInput;
   _avg?: Prisma.DeploymentAvgOrderByAggregateInput;
   _max?: Prisma.DeploymentMaxOrderByAggregateInput;
@@ -408,7 +493,7 @@ export type DeploymentScalarWhereWithAggregatesInput = {
   commitMessage?: Prisma.StringNullableWithAggregatesFilter<'Deployment'> | string | null;
   buildLog?: Prisma.StringNullableWithAggregatesFilter<'Deployment'> | string | null;
   sparseCheckoutPaths?: Prisma.StringNullableWithAggregatesFilter<'Deployment'> | string | null;
-  startedAt?: Prisma.DateTimeWithAggregatesFilter<'Deployment'> | Date | string;
+  startedAt?: Prisma.DateTimeNullableWithAggregatesFilter<'Deployment'> | Date | string | null;
   finishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<'Deployment'> | Date | string | null;
   valid?: Prisma.IntWithAggregatesFilter<'Deployment'> | number;
   createdAt?: Prisma.DateTimeWithAggregatesFilter<'Deployment'> | Date | string;
@@ -417,6 +502,13 @@ export type DeploymentScalarWhereWithAggregatesInput = {
   updatedBy?: Prisma.StringWithAggregatesFilter<'Deployment'> | string;
   projectId?: Prisma.IntWithAggregatesFilter<'Deployment'> | number;
   pipelineId?: Prisma.IntWithAggregatesFilter<'Deployment'> | number;
+  pipelineName?: Prisma.StringNullableWithAggregatesFilter<'Deployment'> | string | null;
+  pipelineSnapshot?: Prisma.StringNullableWithAggregatesFilter<'Deployment'> | string | null;
+  sourceRepository?: Prisma.StringNullableWithAggregatesFilter<'Deployment'> | string | null;
+  retryOfId?: Prisma.IntNullableWithAggregatesFilter<'Deployment'> | number | null;
+  currentStep?: Prisma.StringNullableWithAggregatesFilter<'Deployment'> | string | null;
+  stepCount?: Prisma.IntNullableWithAggregatesFilter<'Deployment'> | number | null;
+  requestId?: Prisma.StringNullableWithAggregatesFilter<'Deployment'> | string | null;
 };
 
 export type DeploymentCreateInput = {
@@ -427,7 +519,7 @@ export type DeploymentCreateInput = {
   commitMessage?: string | null;
   buildLog?: string | null;
   sparseCheckoutPaths?: string | null;
-  startedAt?: Date | string;
+  startedAt?: Date | string | null;
   finishedAt?: Date | string | null;
   valid?: number;
   createdAt?: Date | string;
@@ -435,6 +527,13 @@ export type DeploymentCreateInput = {
   createdBy: string;
   updatedBy: string;
   pipelineId: number;
+  pipelineName?: string | null;
+  pipelineSnapshot?: string | null;
+  sourceRepository?: string | null;
+  retryOfId?: number | null;
+  currentStep?: string | null;
+  stepCount?: number | null;
+  requestId?: string | null;
   Project?: Prisma.ProjectCreateNestedOneWithoutDeploymentsInput;
 };
 
@@ -447,7 +546,7 @@ export type DeploymentUncheckedCreateInput = {
   commitMessage?: string | null;
   buildLog?: string | null;
   sparseCheckoutPaths?: string | null;
-  startedAt?: Date | string;
+  startedAt?: Date | string | null;
   finishedAt?: Date | string | null;
   valid?: number;
   createdAt?: Date | string;
@@ -456,6 +555,13 @@ export type DeploymentUncheckedCreateInput = {
   updatedBy: string;
   projectId: number;
   pipelineId: number;
+  pipelineName?: string | null;
+  pipelineSnapshot?: string | null;
+  sourceRepository?: string | null;
+  retryOfId?: number | null;
+  currentStep?: string | null;
+  stepCount?: number | null;
+  requestId?: string | null;
 };
 
 export type DeploymentUpdateInput = {
@@ -466,7 +572,7 @@ export type DeploymentUpdateInput = {
   commitMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   buildLog?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   sparseCheckoutPaths?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   valid?: Prisma.IntFieldUpdateOperationsInput | number;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -474,6 +580,13 @@ export type DeploymentUpdateInput = {
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string;
   updatedBy?: Prisma.StringFieldUpdateOperationsInput | string;
   pipelineId?: Prisma.IntFieldUpdateOperationsInput | number;
+  pipelineName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  pipelineSnapshot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  sourceRepository?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retryOfId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  currentStep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  stepCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   Project?: Prisma.ProjectUpdateOneWithoutDeploymentsNestedInput;
 };
 
@@ -486,7 +599,7 @@ export type DeploymentUncheckedUpdateInput = {
   commitMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   buildLog?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   sparseCheckoutPaths?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   valid?: Prisma.IntFieldUpdateOperationsInput | number;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -495,6 +608,13 @@ export type DeploymentUncheckedUpdateInput = {
   updatedBy?: Prisma.StringFieldUpdateOperationsInput | string;
   projectId?: Prisma.IntFieldUpdateOperationsInput | number;
   pipelineId?: Prisma.IntFieldUpdateOperationsInput | number;
+  pipelineName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  pipelineSnapshot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  sourceRepository?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retryOfId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  currentStep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  stepCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type DeploymentCreateManyInput = {
@@ -506,7 +626,7 @@ export type DeploymentCreateManyInput = {
   commitMessage?: string | null;
   buildLog?: string | null;
   sparseCheckoutPaths?: string | null;
-  startedAt?: Date | string;
+  startedAt?: Date | string | null;
   finishedAt?: Date | string | null;
   valid?: number;
   createdAt?: Date | string;
@@ -515,6 +635,13 @@ export type DeploymentCreateManyInput = {
   updatedBy: string;
   projectId: number;
   pipelineId: number;
+  pipelineName?: string | null;
+  pipelineSnapshot?: string | null;
+  sourceRepository?: string | null;
+  retryOfId?: number | null;
+  currentStep?: string | null;
+  stepCount?: number | null;
+  requestId?: string | null;
 };
 
 export type DeploymentUpdateManyMutationInput = {
@@ -525,7 +652,7 @@ export type DeploymentUpdateManyMutationInput = {
   commitMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   buildLog?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   sparseCheckoutPaths?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   valid?: Prisma.IntFieldUpdateOperationsInput | number;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -533,6 +660,13 @@ export type DeploymentUpdateManyMutationInput = {
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string;
   updatedBy?: Prisma.StringFieldUpdateOperationsInput | string;
   pipelineId?: Prisma.IntFieldUpdateOperationsInput | number;
+  pipelineName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  pipelineSnapshot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  sourceRepository?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retryOfId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  currentStep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  stepCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type DeploymentUncheckedUpdateManyInput = {
@@ -544,7 +678,7 @@ export type DeploymentUncheckedUpdateManyInput = {
   commitMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   buildLog?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   sparseCheckoutPaths?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   valid?: Prisma.IntFieldUpdateOperationsInput | number;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -553,6 +687,13 @@ export type DeploymentUncheckedUpdateManyInput = {
   updatedBy?: Prisma.StringFieldUpdateOperationsInput | string;
   projectId?: Prisma.IntFieldUpdateOperationsInput | number;
   pipelineId?: Prisma.IntFieldUpdateOperationsInput | number;
+  pipelineName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  pipelineSnapshot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  sourceRepository?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retryOfId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  currentStep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  stepCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type DeploymentListRelationFilter = {
@@ -583,6 +724,13 @@ export type DeploymentCountOrderByAggregateInput = {
   updatedBy?: Prisma.SortOrder;
   projectId?: Prisma.SortOrder;
   pipelineId?: Prisma.SortOrder;
+  pipelineName?: Prisma.SortOrder;
+  pipelineSnapshot?: Prisma.SortOrder;
+  sourceRepository?: Prisma.SortOrder;
+  retryOfId?: Prisma.SortOrder;
+  currentStep?: Prisma.SortOrder;
+  stepCount?: Prisma.SortOrder;
+  requestId?: Prisma.SortOrder;
 };
 
 export type DeploymentAvgOrderByAggregateInput = {
@@ -590,6 +738,8 @@ export type DeploymentAvgOrderByAggregateInput = {
   valid?: Prisma.SortOrder;
   projectId?: Prisma.SortOrder;
   pipelineId?: Prisma.SortOrder;
+  retryOfId?: Prisma.SortOrder;
+  stepCount?: Prisma.SortOrder;
 };
 
 export type DeploymentMaxOrderByAggregateInput = {
@@ -610,6 +760,13 @@ export type DeploymentMaxOrderByAggregateInput = {
   updatedBy?: Prisma.SortOrder;
   projectId?: Prisma.SortOrder;
   pipelineId?: Prisma.SortOrder;
+  pipelineName?: Prisma.SortOrder;
+  pipelineSnapshot?: Prisma.SortOrder;
+  sourceRepository?: Prisma.SortOrder;
+  retryOfId?: Prisma.SortOrder;
+  currentStep?: Prisma.SortOrder;
+  stepCount?: Prisma.SortOrder;
+  requestId?: Prisma.SortOrder;
 };
 
 export type DeploymentMinOrderByAggregateInput = {
@@ -630,6 +787,13 @@ export type DeploymentMinOrderByAggregateInput = {
   updatedBy?: Prisma.SortOrder;
   projectId?: Prisma.SortOrder;
   pipelineId?: Prisma.SortOrder;
+  pipelineName?: Prisma.SortOrder;
+  pipelineSnapshot?: Prisma.SortOrder;
+  sourceRepository?: Prisma.SortOrder;
+  retryOfId?: Prisma.SortOrder;
+  currentStep?: Prisma.SortOrder;
+  stepCount?: Prisma.SortOrder;
+  requestId?: Prisma.SortOrder;
 };
 
 export type DeploymentSumOrderByAggregateInput = {
@@ -637,6 +801,8 @@ export type DeploymentSumOrderByAggregateInput = {
   valid?: Prisma.SortOrder;
   projectId?: Prisma.SortOrder;
   pipelineId?: Prisma.SortOrder;
+  retryOfId?: Prisma.SortOrder;
+  stepCount?: Prisma.SortOrder;
 };
 
 export type DeploymentCreateNestedManyWithoutProjectInput = {
@@ -725,7 +891,7 @@ export type DeploymentCreateWithoutProjectInput = {
   commitMessage?: string | null;
   buildLog?: string | null;
   sparseCheckoutPaths?: string | null;
-  startedAt?: Date | string;
+  startedAt?: Date | string | null;
   finishedAt?: Date | string | null;
   valid?: number;
   createdAt?: Date | string;
@@ -733,6 +899,13 @@ export type DeploymentCreateWithoutProjectInput = {
   createdBy: string;
   updatedBy: string;
   pipelineId: number;
+  pipelineName?: string | null;
+  pipelineSnapshot?: string | null;
+  sourceRepository?: string | null;
+  retryOfId?: number | null;
+  currentStep?: string | null;
+  stepCount?: number | null;
+  requestId?: string | null;
 };
 
 export type DeploymentUncheckedCreateWithoutProjectInput = {
@@ -744,7 +917,7 @@ export type DeploymentUncheckedCreateWithoutProjectInput = {
   commitMessage?: string | null;
   buildLog?: string | null;
   sparseCheckoutPaths?: string | null;
-  startedAt?: Date | string;
+  startedAt?: Date | string | null;
   finishedAt?: Date | string | null;
   valid?: number;
   createdAt?: Date | string;
@@ -752,6 +925,13 @@ export type DeploymentUncheckedCreateWithoutProjectInput = {
   createdBy: string;
   updatedBy: string;
   pipelineId: number;
+  pipelineName?: string | null;
+  pipelineSnapshot?: string | null;
+  sourceRepository?: string | null;
+  retryOfId?: number | null;
+  currentStep?: string | null;
+  stepCount?: number | null;
+  requestId?: string | null;
 };
 
 export type DeploymentCreateOrConnectWithoutProjectInput = {
@@ -791,7 +971,7 @@ export type DeploymentScalarWhereInput = {
   commitMessage?: Prisma.StringNullableFilter<'Deployment'> | string | null;
   buildLog?: Prisma.StringNullableFilter<'Deployment'> | string | null;
   sparseCheckoutPaths?: Prisma.StringNullableFilter<'Deployment'> | string | null;
-  startedAt?: Prisma.DateTimeFilter<'Deployment'> | Date | string;
+  startedAt?: Prisma.DateTimeNullableFilter<'Deployment'> | Date | string | null;
   finishedAt?: Prisma.DateTimeNullableFilter<'Deployment'> | Date | string | null;
   valid?: Prisma.IntFilter<'Deployment'> | number;
   createdAt?: Prisma.DateTimeFilter<'Deployment'> | Date | string;
@@ -800,6 +980,13 @@ export type DeploymentScalarWhereInput = {
   updatedBy?: Prisma.StringFilter<'Deployment'> | string;
   projectId?: Prisma.IntFilter<'Deployment'> | number;
   pipelineId?: Prisma.IntFilter<'Deployment'> | number;
+  pipelineName?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+  pipelineSnapshot?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+  sourceRepository?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+  retryOfId?: Prisma.IntNullableFilter<'Deployment'> | number | null;
+  currentStep?: Prisma.StringNullableFilter<'Deployment'> | string | null;
+  stepCount?: Prisma.IntNullableFilter<'Deployment'> | number | null;
+  requestId?: Prisma.StringNullableFilter<'Deployment'> | string | null;
 };
 
 export type DeploymentCreateManyProjectInput = {
@@ -811,7 +998,7 @@ export type DeploymentCreateManyProjectInput = {
   commitMessage?: string | null;
   buildLog?: string | null;
   sparseCheckoutPaths?: string | null;
-  startedAt?: Date | string;
+  startedAt?: Date | string | null;
   finishedAt?: Date | string | null;
   valid?: number;
   createdAt?: Date | string;
@@ -819,6 +1006,13 @@ export type DeploymentCreateManyProjectInput = {
   createdBy: string;
   updatedBy: string;
   pipelineId: number;
+  pipelineName?: string | null;
+  pipelineSnapshot?: string | null;
+  sourceRepository?: string | null;
+  retryOfId?: number | null;
+  currentStep?: string | null;
+  stepCount?: number | null;
+  requestId?: string | null;
 };
 
 export type DeploymentUpdateWithoutProjectInput = {
@@ -829,7 +1023,7 @@ export type DeploymentUpdateWithoutProjectInput = {
   commitMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   buildLog?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   sparseCheckoutPaths?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   valid?: Prisma.IntFieldUpdateOperationsInput | number;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -837,6 +1031,13 @@ export type DeploymentUpdateWithoutProjectInput = {
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string;
   updatedBy?: Prisma.StringFieldUpdateOperationsInput | string;
   pipelineId?: Prisma.IntFieldUpdateOperationsInput | number;
+  pipelineName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  pipelineSnapshot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  sourceRepository?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retryOfId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  currentStep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  stepCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type DeploymentUncheckedUpdateWithoutProjectInput = {
@@ -848,7 +1049,7 @@ export type DeploymentUncheckedUpdateWithoutProjectInput = {
   commitMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   buildLog?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   sparseCheckoutPaths?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   valid?: Prisma.IntFieldUpdateOperationsInput | number;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -856,6 +1057,13 @@ export type DeploymentUncheckedUpdateWithoutProjectInput = {
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string;
   updatedBy?: Prisma.StringFieldUpdateOperationsInput | string;
   pipelineId?: Prisma.IntFieldUpdateOperationsInput | number;
+  pipelineName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  pipelineSnapshot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  sourceRepository?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retryOfId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  currentStep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  stepCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type DeploymentUncheckedUpdateManyWithoutProjectInput = {
@@ -867,7 +1075,7 @@ export type DeploymentUncheckedUpdateManyWithoutProjectInput = {
   commitMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   buildLog?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   sparseCheckoutPaths?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   valid?: Prisma.IntFieldUpdateOperationsInput | number;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -875,6 +1083,13 @@ export type DeploymentUncheckedUpdateManyWithoutProjectInput = {
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string;
   updatedBy?: Prisma.StringFieldUpdateOperationsInput | string;
   pipelineId?: Prisma.IntFieldUpdateOperationsInput | number;
+  pipelineName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  pipelineSnapshot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  sourceRepository?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retryOfId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  currentStep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  stepCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type DeploymentSelect<
@@ -898,6 +1113,13 @@ export type DeploymentSelect<
     updatedBy?: boolean;
     projectId?: boolean;
     pipelineId?: boolean;
+    pipelineName?: boolean;
+    pipelineSnapshot?: boolean;
+    sourceRepository?: boolean;
+    retryOfId?: boolean;
+    currentStep?: boolean;
+    stepCount?: boolean;
+    requestId?: boolean;
     Project?: boolean | Prisma.Deployment$ProjectArgs<ExtArgs>;
   },
   ExtArgs['result']['deployment']
@@ -924,6 +1146,13 @@ export type DeploymentSelectCreateManyAndReturn<
     updatedBy?: boolean;
     projectId?: boolean;
     pipelineId?: boolean;
+    pipelineName?: boolean;
+    pipelineSnapshot?: boolean;
+    sourceRepository?: boolean;
+    retryOfId?: boolean;
+    currentStep?: boolean;
+    stepCount?: boolean;
+    requestId?: boolean;
     Project?: boolean | Prisma.Deployment$ProjectArgs<ExtArgs>;
   },
   ExtArgs['result']['deployment']
@@ -950,6 +1179,13 @@ export type DeploymentSelectUpdateManyAndReturn<
     updatedBy?: boolean;
     projectId?: boolean;
     pipelineId?: boolean;
+    pipelineName?: boolean;
+    pipelineSnapshot?: boolean;
+    sourceRepository?: boolean;
+    retryOfId?: boolean;
+    currentStep?: boolean;
+    stepCount?: boolean;
+    requestId?: boolean;
     Project?: boolean | Prisma.Deployment$ProjectArgs<ExtArgs>;
   },
   ExtArgs['result']['deployment']
@@ -973,6 +1209,13 @@ export type DeploymentSelectScalar = {
   updatedBy?: boolean;
   projectId?: boolean;
   pipelineId?: boolean;
+  pipelineName?: boolean;
+  pipelineSnapshot?: boolean;
+  sourceRepository?: boolean;
+  retryOfId?: boolean;
+  currentStep?: boolean;
+  stepCount?: boolean;
+  requestId?: boolean;
 };
 
 export type DeploymentOmit<
@@ -994,7 +1237,14 @@ export type DeploymentOmit<
   | 'createdBy'
   | 'updatedBy'
   | 'projectId'
-  | 'pipelineId',
+  | 'pipelineId'
+  | 'pipelineName'
+  | 'pipelineSnapshot'
+  | 'sourceRepository'
+  | 'retryOfId'
+  | 'currentStep'
+  | 'stepCount'
+  | 'requestId',
   ExtArgs['result']['deployment']
 >;
 export type DeploymentInclude<
@@ -1030,7 +1280,7 @@ export type $DeploymentPayload<
       commitMessage: string | null;
       buildLog: string | null;
       sparseCheckoutPaths: string | null;
-      startedAt: Date;
+      startedAt: Date | null;
       finishedAt: Date | null;
       valid: number;
       createdAt: Date;
@@ -1039,6 +1289,13 @@ export type $DeploymentPayload<
       updatedBy: string;
       projectId: number;
       pipelineId: number;
+      pipelineName: string | null;
+      pipelineSnapshot: string | null;
+      sourceRepository: string | null;
+      retryOfId: number | null;
+      currentStep: string | null;
+      stepCount: number | null;
+      requestId: string | null;
     },
     ExtArgs['result']['deployment']
   >;
@@ -1570,6 +1827,13 @@ export interface DeploymentFieldRefs {
   readonly updatedBy: Prisma.FieldRef<'Deployment', 'String'>;
   readonly projectId: Prisma.FieldRef<'Deployment', 'Int'>;
   readonly pipelineId: Prisma.FieldRef<'Deployment', 'Int'>;
+  readonly pipelineName: Prisma.FieldRef<'Deployment', 'String'>;
+  readonly pipelineSnapshot: Prisma.FieldRef<'Deployment', 'String'>;
+  readonly sourceRepository: Prisma.FieldRef<'Deployment', 'String'>;
+  readonly retryOfId: Prisma.FieldRef<'Deployment', 'Int'>;
+  readonly currentStep: Prisma.FieldRef<'Deployment', 'String'>;
+  readonly stepCount: Prisma.FieldRef<'Deployment', 'Int'>;
+  readonly requestId: Prisma.FieldRef<'Deployment', 'String'>;
 }
 
 // Custom InputTypes

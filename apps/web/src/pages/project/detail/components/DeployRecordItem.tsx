@@ -1,5 +1,5 @@
-import { List, Space, Tag } from '@arco-design/web-react';
 import { formatDateTime } from '@utils/time';
+import { DeploymentStatus } from '../../components/DeploymentStatus';
 import type { Deployment } from '../../types';
 
 interface DeployRecordItemProps {
@@ -9,49 +9,22 @@ interface DeployRecordItemProps {
 }
 
 function DeployRecordItem({ item, isSelected, onSelect }: DeployRecordItemProps) {
-  // 状态标签渲染函数
-  const getStatusTag = (status: Deployment['status']) => {
-    const statusMap: Record<string, { color: string; text: string }> = {
-      success: { color: 'green', text: '成功' },
-      running: { color: 'blue', text: '运行中' },
-      failed: { color: 'red', text: '失败' },
-      pending: { color: 'orange', text: '等待中' },
-    };
-    const config = statusMap[status];
-    return <Tag color={config.color}>{config.text}</Tag>;
-  };
-
   return (
-    <List.Item
-      key={item.id}
-      className={`cursor-pointer transition-all duration-200 ${
-        isSelected ? 'border-l-4 border-blue-500 bg-blue-50' : 'hover:bg-gray-50'
-      }`}
-      onClick={() => onSelect(item.id)}>
-      <List.Item.Meta
-        title={
-          <div className="flex items-center gap-3">
-            <span className={`font-semibold ${isSelected ? 'text-blue-600' : 'text-gray-900'}`}>#{item.id}</span>
-            <span className="rounded bg-gray-100 px-2 py-1 font-mono text-sm text-gray-600">
-              {item.commitHash?.substring(0, 7)}
-            </span>
-          </div>
-        }
-        description={
-          <div className="mt-2">
-            <Space size="medium" wrap>
-              <span className="text-sm text-gray-500">
-                分支: <span className="font-medium text-gray-700">{item.branch}</span>
-              </span>
-              <span className="text-sm text-gray-500">状态: {getStatusTag(item.status)}</span>
-              <span className="text-sm text-gray-500">
-                执行时间: <span className="font-medium text-gray-700">{formatDateTime(item.createdAt)}</span>
-              </span>
-            </Space>
-          </div>
-        }
-      />
-    </List.Item>
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      onClick={() => onSelect(item.id)}
+      className={`w-full border-b border-gray-100 px-3 py-2 text-left ${isSelected ? 'bg-blue-50' : 'hover:bg-gray-50'}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">#{item.id}</span>
+        <DeploymentStatus status={item.status} />
+        {item.commitHash && <code className="text-xs text-gray-600">{item.commitHash.slice(0, 7)}</code>}
+      </div>
+      <p className="mt-1 truncate text-xs text-gray-600" title={item.commitMessage || undefined}>
+        {item.branch} · {item.commitMessage?.split('\n')[0] || '无提交信息'}
+      </p>
+      <p className="mt-1 text-xs text-gray-500">{formatDateTime(item.createdAt)}</p>
+    </button>
   );
 }
 

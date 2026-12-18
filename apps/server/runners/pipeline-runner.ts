@@ -1,199 +1,224 @@
-import { $ } from 'zx';
+import { spawn } from 'node:child_process';
+import { StringDecoder } from 'node:string_decoder';
+import { z } from 'zod';
 import { GitManager } from '../libs/git-manager.ts';
 import { log } from '../libs/logger.ts';
 import { prisma } from '../libs/prisma.ts';
 import { WebhookSender } from '../libs/webhook-sender.ts';
-import type { Deployment, Project, Step } from '../generated/client.ts';
+import type { Deployment, Project } from '../generated/client.ts';
+
+const STEP_TIMEOUT_MS = 30 * 60_000;
+const MAX_LOG = 256 * 1024;
+const MAX_LINE = 8192;
+const TRUNCATED = '\n[日志已达到大小上限]\n';
+const HIDDEN_ENV = ['MINICI_MCP_TOKEN', 'MINICI_MCP_TARGETS_JSON', 'MINICI_MCP_ALLOWED_ORIGINS', 'GITEA_CLIENT_SECRET'];
+const snapshotSchema = z.array(z.object({ name: z.string(), script: z.string() }));
+
+class StepTimeout extends Error {}
 
 export class PipelineRunner {
-  private readonly TAG = 'PipelineRunner';
-  private deployment: Deployment;
-  private webhookSender: WebhookSender;
+  private logs = '';
+  private savedLength = 0;
+  private pendingWrite: Promise<void> | undefined;
+  private secrets: string[] = [];
+
+  private readonly deployment: Deployment;
 
   constructor(deployment: Deployment) {
     this.deployment = deployment;
-    this.webhookSender = new WebhookSender();
   }
 
-  /**
-   * 执行流水线
-   * @param pipelineId 流水线ID
-   */
   async run(pipelineId: number): Promise<void> {
-    const project = await prisma.project.findUnique({
-      where: { id: this.deployment.projectId, valid: 1 },
-    });
-
-    if (!project) {
-      throw new Error(`Project with id ${this.deployment.projectId} not found`);
-    }
-
-    // 获取流水线及其步骤
-    const pipeline = await prisma.pipeline.findUnique({
-      where: { id: pipelineId },
-      include: {
-        steps: { where: { valid: 1 }, orderBy: { order: 'asc' } },
-      },
-    });
-
-    if (!pipeline) {
-      throw new Error(`Pipeline with id ${pipelineId} not found`);
-    }
-
-    let logs = '';
-
+    let project: Project | null = null;
+    let status = 'success';
+    let failure = '';
+    const flushTimer = setInterval(() => {
+      void this.flushLogs().catch(() => log.error('PipelineRunner', '保存部署日志失败'));
+    }, 500);
     try {
-      // 准备工作目录
-      logs += await this.prepareWorkspace(project);
+      const envVars = z.record(z.string(), z.string()).parse(JSON.parse(this.deployment.envVars || '{}'));
+      this.secrets = [
+        ...new Set(
+          [
+            ...Object.values(envVars),
+            ...Object.entries(process.env)
+              .filter(([name]) => /(?:TOKEN|PASSWORD|PASSWD|SECRET|PRIVATE_KEY|API_KEY)/i.test(name))
+              .map(([, value]) => value ?? ''),
+          ]
+            .flatMap(value => value.split(/\r?\n/))
+            .filter(Boolean),
+        ),
+      ].sort((a, b) => b.length - a.length);
+      project = await prisma.project.findUnique({ where: { id: this.deployment.projectId, valid: 1 } });
+      if (!project) throw new Error('项目不存在或已停用');
+      if (this.deployment.sourceRepository && this.deployment.sourceRepository !== project.repository) {
+        throw new Error('项目仓库已变更，请重新发起部署');
+      }
 
-      // 更新部署状态为running
+      const steps =
+        this.deployment.pipelineSnapshot == null
+          ? await this.getLegacySteps(pipelineId)
+          : snapshotSchema.parse(JSON.parse(this.deployment.pipelineSnapshot));
+      if (!steps.length) throw new Error('流水线没有可执行步骤');
       await prisma.deployment.update({
         where: { id: this.deployment.id },
-        data: { status: 'running', buildLog: logs },
+        data: { stepCount: steps.length, currentStep: '准备工作目录' },
       });
+      this.append('准备工作目录');
+      if (!project.repository || !this.deployment.commitHash) throw new Error('仓库或提交未配置');
+      await GitManager.ensureDirectory(project.projectDir);
+      await GitManager.ensureGitRepository(project.projectDir, project.repository);
+      const sha = await GitManager.pullRepository(
+        project.projectDir,
+        this.deployment.branch,
+        this.deployment.commitHash,
+      );
+      this.append(`实际检出提交: ${sha}`);
 
-      // 部署环境变量
-      const envVars = JSON.parse(this.deployment.envVars || '{}');
-      log.info(this.TAG, 'Prepared environment variables: %o', envVars);
-
-      // 依次执行每个步骤
-      for (const [index, step] of pipeline.steps.entries()) {
-        const progress = `[${index + 1}/${pipeline.steps.length}]`;
-
-        // 记录开始执行步骤的日志
-        const startLog = this.addTimestamp(`${progress} 开始执行: ${step.name}`);
-        logs += startLog;
-
-        // 执行步骤
-        const stepLog = await this.executeStep(step, envVars, project);
-        logs += stepLog;
-
-        // 记录步骤执行完成的日志
-        const endLog = this.addTimestamp(`${progress} 执行完成: ${step.name}`);
-        logs += endLog;
-
-        // 实时更新日志
+      const env = { ...process.env, ...envVars };
+      for (const name of HIDDEN_ENV) delete env[name];
+      for (const [index, step] of steps.entries()) {
+        const label = `[${index + 1}/${steps.length}] ${this.redact(step.name).replace(/[\r\n]+/g, ' ')}`;
         await prisma.deployment.update({
           where: { id: this.deployment.id },
-          data: { buildLog: logs },
+          data: { currentStep: label },
+        });
+        this.append(`开始执行: ${label}`);
+        await this.executeStep(step.script, project.projectDir, env);
+        this.append(`执行完成: ${label}`);
+      }
+    } catch (error) {
+      status = error instanceof StepTimeout ? 'timed_out' : 'failed';
+      // 不写入 Git 的原始命令输出或环境变量，避免泄露仓库凭证。
+      failure = this.redact(
+        error instanceof Error
+          ? 'exitCode' in error
+            ? 'Git 操作失败，请检查分支、提交及仓库权限'
+            : error.message
+          : '流水线执行失败',
+      );
+      this.append(`执行失败: ${failure}`);
+    } finally {
+      clearInterval(flushTimer);
+      await this.pendingWrite?.catch(() => undefined);
+      await prisma.deployment.update({
+        where: { id: this.deployment.id },
+        data: { buildLog: this.logs, status, finishedAt: new Date() },
+      });
+    }
+    if (failure && project?.webhookUrl) {
+      try {
+        const sender = new WebhookSender();
+        await sender.send(project.webhookUrl, sender.buildFailurePayload(project.name, this.deployment.id, failure));
+      } catch {
+        log.error('PipelineRunner', '失败通知发送失败: %d', this.deployment.id);
+      }
+    }
+  }
+
+  private async getLegacySteps(pipelineId: number) {
+    const pipeline = await prisma.pipeline.findFirst({
+      where: { id: pipelineId, projectId: this.deployment.projectId, valid: 1 },
+      select: { steps: { where: { valid: 1 }, orderBy: [{ order: 'asc' }, { id: 'asc' }] } },
+    });
+    if (!pipeline) throw new Error('历史流水线不存在或已停用');
+    return pipeline.steps;
+  }
+
+  private redact(value: string): string {
+    return this.secrets.reduce((result, secret) => result.replaceAll(secret, '[已隐藏]'), value);
+  }
+
+  private append(value: string): void {
+    const limit = MAX_LOG - TRUNCATED.length;
+    if (this.logs.length >= limit) return;
+    const line = `[${new Date().toISOString()}] ${value}\n`;
+    const room = limit - this.logs.length;
+    this.logs += line.length < room ? line : line.slice(0, room) + TRUNCATED;
+  }
+
+  private async flushLogs(): Promise<void> {
+    if (this.pendingWrite || this.savedLength === this.logs.length) return;
+    const buildLog = this.logs;
+    const write = async () => {
+      await prisma.deployment.update({ where: { id: this.deployment.id }, data: { buildLog } });
+      this.savedLength = buildLog.length;
+    };
+    this.pendingWrite = write();
+    try {
+      await this.pendingWrite;
+    } finally {
+      this.pendingWrite = undefined;
+    }
+  }
+
+  private executeStep(script: string, cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const group = process.platform !== 'win32';
+      const child = spawn('bash', ['-c', script], { cwd, env, detached: group, stdio: ['ignore', 'pipe', 'pipe'] });
+      const kill = (signal: NodeJS.Signals) => {
+        try {
+          if (group && child.pid) process.kill(-child.pid, signal);
+          else child.kill(signal);
+        } catch {
+          // 进程已退出。
+        }
+      };
+      let timedOut = false;
+      let forceKill: NodeJS.Timeout | undefined;
+      const timeout = setTimeout(() => {
+        timedOut = true;
+        kill('SIGTERM');
+        forceKill = setTimeout(() => kill('SIGKILL'), 3000);
+      }, STEP_TIMEOUT_MS);
+      const cleanup = () => {
+        clearTimeout(timeout);
+        if (forceKill) clearTimeout(forceKill);
+      };
+      for (const [stream, label] of [
+        [child.stdout, 'stdout'],
+        [child.stderr, 'stderr'],
+      ] as const) {
+        const decoder = new StringDecoder('utf8');
+        let line = '';
+        let oversized = false;
+        const emit = () => {
+          if (line || oversized)
+            this.append(`[${label}] ${oversized ? '[超长输出已省略]' : this.redact(line.trimEnd())}`);
+          line = '';
+          oversized = false;
+        };
+        const consume = (text: string) => {
+          const parts = text.split('\n');
+          for (let index = 0; index < parts.length; index++) {
+            const part = parts[index];
+            if (!oversized) {
+              if (line.length + part.length <= MAX_LINE) line += part;
+              else {
+                line = '';
+                oversized = true;
+              }
+            }
+            if (index < parts.length - 1) emit();
+          }
+        };
+        stream.on('data', (chunk: Buffer) => consume(decoder.write(chunk)));
+        stream.on('end', () => {
+          consume(decoder.end());
+          emit();
         });
       }
-      await prisma.deployment.update({
-        where: { id: this.deployment.id },
-        data: {
-          buildLog: logs,
-          status: 'success',
-          finishedAt: new Date(),
-        },
+      child.once('error', () => {
+        cleanup();
+        reject(new Error('无法启动流水线步骤'));
       });
-    } catch (error) {
-      const errorMsg = this.addTimestamp(`Error: ${(error as Error).message}`);
-      logs += errorMsg;
-
-      log.error(this.TAG, 'Pipeline execution failed: %s', (error as Error).message);
-
-      // 记录错误日志
-      await prisma.deployment.update({
-        where: { id: this.deployment.id },
-        data: {
-          buildLog: logs,
-          status: 'failed',
-          finishedAt: new Date(),
-        },
+      child.once('close', (code, signal) => {
+        if (timedOut) kill('SIGKILL');
+        cleanup();
+        if (timedOut) reject(new StepTimeout('步骤执行超时（30 分钟）'));
+        else if (code === 0) resolve();
+        else reject(new Error(`步骤退出（${signal ?? code ?? '未知状态'}）`));
       });
-
-      // 触发Webhook通知
-      try {
-        if (project.webhookUrl) {
-          const payload = this.webhookSender.buildFailurePayload(
-            project.name,
-            this.deployment.id,
-            (error as Error).message,
-          );
-
-          await this.webhookSender.send(project.webhookUrl, payload);
-        }
-      } catch (webhookError) {
-        log.error(this.TAG, 'Failed to trigger webhook: %s', (webhookError as Error).message);
-        // webhook错误不应影响部署状态（部署已经失败了）
-      }
-
-      throw error;
-    }
-  }
-
-  /**
-   * 准备工作目录：检查状态、克隆或更新代码
-   * @returns 准备过程的日志
-   */
-  private async prepareWorkspace(project: Project): Promise<string> {
-    let logs = '';
-
-    try {
-      logs += this.addTimestamp('准备工作目录...\n');
-
-      if (!project.repository) {
-        throw new Error('项目仓库地址未配置');
-      }
-
-      if (!this.deployment.branch || !this.deployment.commitHash) {
-        throw new Error('部署分支或提交哈希未指定');
-      }
-
-      logs += this.addTimestamp('确保项目目录存在...\n');
-      await GitManager.ensureDirectory(project.projectDir);
-
-      // 不是git仓库，初始话为git仓库，然后添加remote并拉取代码
-      logs += this.addTimestamp('确保Git仓库存在...\n');
-      await GitManager.ensureGitRepository(project.projectDir, project.repository);
-
-      // 拉取代码
-      logs += this.addTimestamp(`拉取指定代码...\n`);
-      await GitManager.pullRepository(project.projectDir, this.deployment.branch, this.deployment.commitHash);
-      logs += this.addTimestamp('工作目录准备完成。\n');
-    } catch (error) {
-      logs += this.addTimestamp(`准备工作目录失败: ${(error as Error).message}`);
-      throw error;
-    }
-
-    return logs;
-  }
-
-  /**
-   * 为日志添加时间戳前缀
-   * @param message 日志消息
-   * @returns 带时间戳的日志消息
-   */
-  private addTimestamp(message: string): string {
-    const timestamp = new Date().toISOString();
-    return `[${timestamp}] ${message}\n`;
-  }
-
-  /**
-   * 执行单个步骤
-   * @param step 步骤对象
-   * @param envVars 环境变量
-   */
-  private async executeStep(step: Step, envVars: Record<string, string>, project: Project): Promise<string> {
-    let logs = '';
-
-    // 使用zx执行脚本，设置项目目录为工作目录和环境变量
-    const script = step.script;
-
-    // bash -c 执行脚本，确保环境变量能被正确解析
-    const result = await $({
-      cwd: project.projectDir,
-      env: { ...process.env, ...envVars },
-    })`bash -c ${script}`;
-
-    if (result.stdout) {
-      logs += this.addTimestamp(`\n${result.stdout}`);
-    }
-
-    if (result.stderr) {
-      logs += this.addTimestamp(`\n${result.stderr}`);
-    }
-
-    return logs;
+    });
   }
 }

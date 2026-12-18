@@ -150,6 +150,10 @@ pnpm dev
 | `pnpm --filter web build`    | Builds the frontend production bundle               |
 | `pnpm --filter server build` | Compiles the backend TypeScript code                |
 
+## AI Agent Integration
+
+MiniCI can accept CI requests for pushed commits through MCP. See the [MCP and Hermes setup guide (Chinese)](docs/mcp.zh-CN.md).
+
 ## 🗺️ Roadmap
 
 - [x] **Gitea Integration**: OAuth2 authentication, repository browsing, branch & commit discovery.

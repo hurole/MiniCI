@@ -1,88 +1,99 @@
-import { Message } from '@arco-design/web-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { detailService } from '../service';
 import type { Deployment } from '../../types';
 
 export function useDeployments(projectId: number | undefined) {
-  const [deployRecords, setDeployRecords] = useState<Deployment[]>([]);
-  const [selectedRecordId, setSelectedRecordId] = useState<number>(0);
-  const [pagination, setPagination] = useState({
-    current: 1,
-    pageSize: 10,
-    total: 0,
-  });
+  const [page, setPage] = useState(1);
+  const [refresh, setRefresh] = useState(0);
+  const [rows, setRows] = useState<Deployment[]>([]);
+  const [total, setTotal] = useState(0);
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const fetchDeployments = useCallback(
-    async (page: number, pageSize: number = pagination.pageSize) => {
-      if (!projectId) return;
-      try {
-        const res = await detailService.getDeployments(projectId, page, pageSize);
-        setDeployRecords(res.list);
-        setPagination(prev => ({
-          ...prev,
-          total: res.total,
-          current: page,
-          pageSize,
-        }));
-        if (res.list.length > 0 && !selectedRecordId) {
-          setSelectedRecordId(res.list[0].id);
-        }
-      } catch (error) {
-        console.error('获取部署记录失败:', error);
-      }
-    },
-    [projectId, pagination.pageSize, selectedRecordId],
-  );
-
-  // Initial fetch
-  useEffect(() => {
-    if (projectId) {
-      fetchDeployments(1);
-    }
-  }, [projectId, fetchDeployments]);
-
-  // Polling for updates on current page
-  const { current, pageSize } = pagination;
   useEffect(() => {
     if (!projectId) return;
-
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    setLoading(true);
     const poll = async () => {
       try {
-        const res = await detailService.getDeployments(projectId, current, pageSize);
-        setDeployRecords(res.list);
-        setPagination(prev => ({ ...prev, total: res.total }));
-      } catch (_error) {
-        console.error('轮询部署记录失败');
+        const result = await detailService.getDeployments(projectId, page);
+        if (disposed) return;
+        setRows(result.list);
+        setTotal(result.total);
+        setError(false);
+      } catch {
+        if (!disposed) setError(true);
+      } finally {
+        if (!disposed) {
+          setLoading(false);
+          timer = setTimeout(poll, 3000);
+        }
       }
     };
-
-    const interval = setInterval(poll, 3000);
-    return () => clearInterval(interval);
-  }, [projectId, current, pageSize]);
-
-  const handleRetryDeployment = async (deploymentId: number) => {
-    try {
-      await detailService.retryDeployment(deploymentId);
-      Message.success('重新执行任务已创建');
-      await fetchDeployments(pagination.current);
-    } catch (_error) {
-      Message.error('重新执行部署失败');
-    }
-  };
-
-  const getBuildLogs = (recordId: number): string[] => {
-    const record = deployRecords.find(r => r.id === recordId);
-    return record?.buildLog ? record.buildLog.split('\n') : ['暂无日志记录'];
-  };
+    void poll();
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+    };
+  }, [projectId, page, refresh]);
 
   return {
-    deployRecords,
-    selectedRecordId,
-    setSelectedRecordId,
-    pagination,
-    handleRetryDeployment,
-    getBuildLogs,
-    refreshDeployments: fetchDeployments,
-    onPageChange: (page: number) => fetchDeployments(page),
+    rows,
+    total,
+    page,
+    setPage,
+    error,
+    loading,
+    refreshHistory: () => setRefresh(value => value + 1),
+  };
+}
+
+export function useDeploymentDetail(id: number | undefined, projectId: number | undefined) {
+  const [selection, setSelection] = useState<{ deployment: Deployment; log: string }>();
+  const [errorId, setErrorId] = useState<number>();
+
+  useEffect(() => {
+    if (!id || !projectId) return;
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let cursor = 0;
+    let log = '';
+    setSelection(undefined);
+    setErrorId(undefined);
+    const poll = async () => {
+      let pollAgain = true;
+      let delay = 2000;
+      try {
+        const result = await detailService.getDeployment(id, cursor);
+        if (disposed) return;
+        if (result.deployment.projectId !== projectId) {
+          setErrorId(id);
+          pollAgain = false;
+          return;
+        }
+        log = ((result.nextCursor < cursor ? '' : log) + result.logChunk).slice(-300_000);
+        cursor = result.nextCursor;
+        setSelection({ deployment: result.deployment, log });
+        setErrorId(undefined);
+        const running = ['pending', 'running'].includes(result.deployment.status);
+        pollAgain = running || result.hasMore;
+        if (result.hasMore) delay = 0;
+      } catch {
+        if (!disposed) setErrorId(id);
+      } finally {
+        if (!disposed && pollAgain) timer = setTimeout(poll, delay);
+      }
+    };
+    void poll();
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+    };
+  }, [id, projectId]);
+
+  return {
+    selection: selection?.deployment.id === id ? selection : undefined,
+    error: errorId !== undefined && errorId === id,
   };
 }

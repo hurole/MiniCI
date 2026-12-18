@@ -78,12 +78,12 @@ model Deployment {
   id            Int       @id @default(autoincrement())
   branch        String
   envVars       String?   // 环境变量（JSON格式），统一存储所有配置
-  status        String // pending, running, success, failed, cancelled
+  status        String // pending, running, success, failed, cancelled, interrupted, timed_out
   commitHash    String?
   commitMessage String?
   buildLog      String?
   sparseCheckoutPaths String? // 稀疏检出路径，用于monorepo项目
-  startedAt     DateTime  @default(now())
+  startedAt     DateTime?
   finishedAt    DateTime?
   valid         Int       @default(1)
   createdAt     DateTime  @default(now())
@@ -93,5 +93,14 @@ model Deployment {
 
   projectId     Int
   Project       Project?  @relation(fields: [projectId], references: [id])
-  pipelineId    Int
+  pipelineId       Int
+  pipelineName     String?
+  pipelineSnapshot String? // 提交任务时冻结的步骤（按执行顺序）
+  sourceRepository String?
+  retryOfId        Int?
+  currentStep      String?
+  stepCount        Int?
+  requestId        String? @unique // MCP 提交重试去重
+
+  @@index([projectId, valid, createdAt])
 }

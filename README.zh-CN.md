@@ -150,6 +150,10 @@ pnpm dev
 | `pnpm --filter web build`    | 构建前端生产环境包                             |
 | `pnpm --filter server build` | 编译服务端 TypeScript 代码                     |
 
+## AI Agent 接入
+
+MiniCI 可通过 MCP 接收已推送提交的部署请求。见 [MCP 安装与 Hermes 配置](docs/mcp.zh-CN.md)。
+
 ## 🗺️ 路线图 (Roadmap)
 
 - [x] **Gitea 平台集成**: OAuth2 授权登录、仓库列表浏览、分支与 Commit 动态获取。

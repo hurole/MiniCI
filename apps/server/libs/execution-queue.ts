@@ -43,6 +43,11 @@ export class ExecutionQueue {
    */
   public async initialize(): Promise<void> {
     log.info(TAG, 'Initializing execution queue...');
+    // 单进程运行：上次退出时正在执行的脚本可能已产生副作用，不自动重放。
+    await prisma.deployment.updateMany({
+      where: { status: 'running', valid: 1 },
+      data: { status: 'interrupted', finishedAt: new Date() },
+    });
     // 恢复未完成的任务
     await this.recoverPendingDeployments();
 
@@ -65,6 +70,7 @@ export class ExecutionQueue {
           status: 'pending',
           valid: 1,
         },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
           pipelineId: true,
@@ -130,6 +136,7 @@ export class ExecutionQueue {
           status: 'pending',
           valid: 1,
         },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
           pipelineId: true,
@@ -187,7 +194,7 @@ export class ExecutionQueue {
       if (task) {
         try {
           // 执行流水线
-          await this.executePipeline(task.deploymentId, task.pipelineId);
+          await this.executePipeline(task.deploymentId);
         } catch (error) {
           log.error(TAG, '执行流水线失败:', error);
           // 这里可以添加更多的错误处理逻辑
@@ -204,24 +211,22 @@ export class ExecutionQueue {
     this.isProcessing = false;
   }
 
-  /**
-   * 执行流水线
-   * @param deploymentId 部署ID
-   * @param pipelineId 流水线ID
-   */
-  private async executePipeline(deploymentId: number, pipelineId: number): Promise<void> {
+  /** 原子领取，只有成功变更 pending 状态的执行者才能启动任务。 */
+  private async executePipeline(deploymentId: number): Promise<void> {
+    const claim = await prisma.deployment.updateMany({
+      where: { id: deploymentId, status: 'pending', valid: 1 },
+      data: { status: 'running', startedAt: new Date() },
+    });
+    if (claim.count !== 1) return;
+
     try {
-      const deployment = await prisma.deployment.findUnique({
-        where: { id: deploymentId },
-      });
-      if (deployment === null) {
-        throw new Error(`部署不存在, id: ${deploymentId}`);
-      }
-      const runner = new PipelineRunner(deployment);
-      await runner.run(pipelineId);
+      const job = await prisma.deployment.findUniqueOrThrow({ where: { id: deploymentId } });
+      await new PipelineRunner(job).run(job.pipelineId);
     } catch (error) {
-      log.error(TAG, '执行流水线失败:', error);
-      // 错误处理可以在这里添加，比如更新部署状态为失败
+      await prisma.deployment.updateMany({
+        where: { id: deploymentId, status: 'running' },
+        data: { status: 'failed', finishedAt: new Date() },
+      });
       throw error;
     }
   }

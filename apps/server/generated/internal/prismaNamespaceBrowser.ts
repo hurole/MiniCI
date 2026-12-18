@@ -147,6 +147,13 @@ export const DeploymentScalarFieldEnum = {
   updatedBy: 'updatedBy',
   projectId: 'projectId',
   pipelineId: 'pipelineId',
+  pipelineName: 'pipelineName',
+  pipelineSnapshot: 'pipelineSnapshot',
+  sourceRepository: 'sourceRepository',
+  retryOfId: 'retryOfId',
+  currentStep: 'currentStep',
+  stepCount: 'stepCount',
+  requestId: 'requestId',
 } as const;
 
 export type DeploymentScalarFieldEnum = (typeof DeploymentScalarFieldEnum)[keyof typeof DeploymentScalarFieldEnum];

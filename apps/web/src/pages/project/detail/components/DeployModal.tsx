@@ -1,6 +1,6 @@
 import { Form, Input, Message, Modal, Select } from '@arco-design/web-react';
 import { formatDateTime } from '@utils/time';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { detailService } from '../service';
 import type { Branch, Commit, DeployModalProps, EnvPreset } from '../../types';
 
@@ -11,6 +11,9 @@ function DeployModal({ visible, onCancel, onOk, pipelines, projectId, project }:
   const [loading, setLoading] = useState(false);
   const [branchLoading, setBranchLoading] = useState(false);
   const [envPresets, setEnvPresets] = useState<EnvPreset[]>([]);
+  const requestId = useRef(0);
+  const submitting = useRef(false);
+  const [submitLoading, setSubmitLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
@@ -31,9 +34,12 @@ function DeployModal({ visible, onCancel, onOk, pipelines, projectId, project }:
 
   const fetchCommits = useCallback(
     async (branch: string, currentPage = 1) => {
+      const request = ++requestId.current;
       try {
         setLoading(true);
         const data = await detailService.getCommits(projectId, branch, currentPage, 10);
+        if (request !== requestId.current) return;
+        setPage(currentPage);
         if (currentPage === 1) {
           setCommits(data);
         } else {
@@ -41,10 +47,11 @@ function DeployModal({ visible, onCancel, onOk, pipelines, projectId, project }:
         }
         setHasMore(data.length === 10);
       } catch (error) {
+        if (request !== requestId.current) return;
         console.error('获取提交记录失败:', error);
         Message.error('获取提交记录失败');
       } finally {
-        setLoading(false);
+        if (request === requestId.current) setLoading(false);
       }
     },
     [projectId],
@@ -68,6 +75,8 @@ function DeployModal({ visible, onCancel, onOk, pipelines, projectId, project }:
     if (visible && projectId) {
       fetchBranches();
     } else if (!visible) {
+      requestId.current++;
+      setLoading(false);
       form.resetFields();
       setCommits([]);
       setPage(1);
@@ -86,7 +95,6 @@ function DeployModal({ visible, onCancel, onOk, pipelines, projectId, project }:
   const loadMoreCommits = () => {
     if (loading || !hasMore) return;
     const nextPage = page + 1;
-    setPage(nextPage);
     const branch = form.getFieldValue('branch');
     if (branch) {
       fetchCommits(branch, nextPage);
@@ -94,6 +102,9 @@ function DeployModal({ visible, onCancel, onOk, pipelines, projectId, project }:
   };
 
   const handleSubmit = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
+    setSubmitLoading(true);
     try {
       const values = await form.validate();
       const selectedCommit = commits.find(c => c.sha === values.commitHash);
@@ -117,7 +128,7 @@ function DeployModal({ visible, onCancel, onOk, pipelines, projectId, project }:
         }
       }
 
-      await detailService.createDeployment({
+      const deployment = await detailService.createDeployment({
         projectId,
         pipelineId: values.pipelineId,
         branch: values.branch,
@@ -127,10 +138,13 @@ function DeployModal({ visible, onCancel, onOk, pipelines, projectId, project }:
       });
 
       Message.success('部署任务已创建');
-      onOk();
+      onOk(deployment.id);
     } catch (error) {
       console.error('创建部署失败:', error);
       Message.error('创建部署失败');
+    } finally {
+      submitting.current = false;
+      setSubmitLoading(false);
     }
   };
 
@@ -139,7 +153,10 @@ function DeployModal({ visible, onCancel, onOk, pipelines, projectId, project }:
       title="开始部署"
       visible={visible}
       onOk={handleSubmit}
-      onCancel={onCancel}
+      onCancel={() => {
+        if (!submitting.current) onCancel();
+      }}
+      confirmLoading={submitLoading}
       autoFocus={false}
       focusLock={true}
       style={{ width: 650 }}>
